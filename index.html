@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#131716">
+  <title>G1 地形仿真 · 视频演示</title>
+  <style>
+    :root {
+      font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+      color: #edf1ee;
+      background: #131716;
+      --muted: #a4b0a9;
+      --accent: #b9f3a9;
+      --border: #353f39;
+      --panel: #1c231f;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-width: 280px; }
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+    .wrap { width: min(1280px, calc(100% - 72px)); margin-inline: auto; }
+    header { border-bottom: 1px solid var(--border); }
+    .topbar { min-height: 68px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+    .brand { display: inline-flex; align-items: center; gap: 12px; font-size: 14px; font-weight: 700; }
+    .mark {
+      display: grid; place-items: center; width: 36px; height: 36px; border-radius: 8px;
+      background: var(--accent); color: #172319; font: 700 15px ui-monospace, monospace;
+    }
+    .sections { display: flex; align-items: center; gap: 4px; }
+    .sections a { border-radius: 7px; padding: 9px 14px; font-size: 14px; color: var(--muted); }
+    .sections a:hover, .sections [aria-current] { background: var(--panel); color: var(--accent); }
+    .intro { padding-block: 46px 33px; display: flex; justify-content: space-between; gap: 24px; align-items: end; }
+    h1, h2, h3, p { margin: 0; }
+    h1 { font-size: clamp(33px, 5vw, 58px); line-height: 1.13; letter-spacing: -.045em; }
+    .intro p { margin-top: 14px; color: var(--muted); font-size: 15px; line-height: 1.6; }
+    .total { white-space: nowrap; font: 13px ui-monospace, monospace; color: var(--muted); padding-bottom: 4px; }
+    .total b { color: var(--accent); font-size: 24px; font-weight: 600; margin-right: 5px; }
+    .gallery {
+      display: grid; grid-template-columns: 214px minmax(0, 1fr); gap: 28px;
+      border-top: 1px solid var(--border); padding-block: 25px 40px;
+    }
+    .sidebar h2 { padding: 9px 10px 13px; font-size: 13px; color: var(--muted); font-weight: 600; }
+    .scenes { display: grid; gap: 3px; }
+    .scenes a {
+      min-height: 38px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 7px 10px; border: 1px solid transparent; border-radius: 7px; font-size: 14px;
+    }
+    .scenes a:hover { background: var(--panel); }
+    .scenes [aria-current] { background: #243329; color: var(--accent); border-color: #425b47; }
+    .scenes small { color: var(--muted); font: 11px ui-monospace, monospace; text-align: right; }
+    .scenes [aria-current] small { color: var(--accent); }
+    .scene-header { display: flex; gap: 12px; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+    .scene-header h2 { font-size: 27px; line-height: 1.2; }
+    .scene-header p { color: var(--muted); font: 12px ui-monospace, monospace; margin-top: 7px; }
+    .play-pair {
+      border: 0; border-radius: 7px; background: var(--accent); color: #172319;
+      padding: 9px 14px; min-height: 40px; font-size: 14px; font-weight: 700; cursor: pointer; white-space: nowrap;
+    }
+    .play-pair:hover { background: #d3ffca; }
+    .play-pair:disabled { opacity: .5; cursor: default; }
+    .players { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .players.single { grid-template-columns: minmax(0, 760px); }
+    .players.faults { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+    .card.wide { grid-column: 1 / -1; }
+    .card-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; gap: 8px; }
+    .card-head h3 { display: flex; align-items: center; gap: 9px; font-size: 14px; }
+    .card-head h3::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #f4c386; }
+    .card-head .depth::before { background: var(--accent); }
+    .card-head a { color: var(--muted); font-size: 12px; white-space: nowrap; }
+    .card-head a:hover { color: var(--accent); text-decoration: underline; }
+    .media { position: relative; }
+    video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #0a0e0b; }
+    .card.wide video { aspect-ratio: 16 / 3; }
+    .cover {
+      position: absolute; inset: 0; width: 100%; padding: 0; border: 0;
+      background: #0a0e0b; cursor: pointer; text-align: left;
+    }
+    .cover:focus-visible { outline-offset: -4px; }
+    .cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .cover span {
+      position: absolute; bottom: 12px; left: 12px; border-radius: 6px; padding: 7px 10px;
+      background: #152019; color: white; font-size: 13px; font-weight: 650;
+    }
+    .cover:hover span { background: var(--accent); color: #172319; }
+    .video-error, .notice { color: #f4c386; font-size: 13px; }
+    .video-error { padding: 12px 14px; }
+    .notice:not(:empty) { margin-top: 10px; }
+    @media (max-width: 940px) {
+      .wrap { width: calc(100% - 48px); }
+      .gallery { grid-template-columns: 168px minmax(0, 1fr); gap: 18px; }
+      .scenes small { display: none; }
+      .players.faults { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 720px) {
+      .wrap { width: calc(100% - 32px); }
+      .topbar { min-height: 58px; gap: 8px; }
+      .sections a { padding: 8px; font-size: 13px; white-space: nowrap; }
+      .brand { gap: 7px; font-size: 13px; }
+      .mark { width: 30px; height: 30px; font-size: 13px; }
+      .intro { padding-block: 30px 20px; flex-wrap: wrap; gap: 12px; }
+      .intro p { font-size: 14px; margin-top: 8px; }
+      .total b { font-size: 18px; }
+      .gallery { display: block; padding-top: 15px; }
+      .sidebar h2 { padding: 0 0 9px; }
+      .scenes { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 21px; }
+      .scenes a { border-color: var(--border); min-height: 34px; }
+      .scene-header h2 { font-size: 23px; }
+      .players, .players.faults { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 360px) {
+      .topbar { flex-wrap: wrap; padding-block: 8px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="topbar wrap">
+      <a class="brand" href="#terrain/stairs"><span class="mark">G1</span> 视频演示</a>
+      <nav class="sections" aria-label="视频分组">
+        <a href="#terrain/stairs" id="terrain-link">地形对比</a>
+        <a href="#course/l0" id="course-link">Blind 赛道</a>
+        <a href="#faults/clean" id="faults-link">感知退化</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="intro">
+      <div>
+        <h1>G1 地形仿真</h1>
+        <p>观看地形对比、Blind 分级赛道，以及不同感知退化条件下的策略表现。</p>
+      </div>
+      <span class="total"><b id="clip-count"></b> 段视频</span>
+    </div>
+
+    <div class="gallery">
+      <aside class="sidebar">
+        <h2 id="selector-title"></h2>
+        <nav class="scenes" aria-labelledby="selector-title" id="scenes"></nav>
+      </aside>
+      <section aria-labelledby="scene-name">
+        <div class="scene-header">
+          <div>
+            <h2 id="scene-name"></h2>
+            <p id="scene-details"></p>
+          </div>
+          <button type="button" class="play-pair" id="play-pair" hidden>一起播放</button>
+        </div>
+        <div class="players" id="players"></div>
+        <p class="notice" id="notice" role="status"></p>
+        <noscript>请启用 JavaScript 以选择和播放视频。</noscript>
+      </section>
+    </div>
+  </main>
+
+  <template id="video-card">
+    <article class="card">
+      <div class="card-head">
+        <h3></h3>
+        <a>打开原视频 ↗</a>
+      </div>
+      <div class="media">
+        <video controls playsinline preload="none" tabindex="-1"></video>
+        <button type="button" class="cover">
+          <img alt="">
+          <span>▶ 播放</span>
+        </button>
+      </div>
+      <p class="video-error" role="status" hidden>播放器加载失败，可以通过上方链接打开原视频。</p>
+    </article>
+  </template>
+
+  <script>
+    const terrains = [
+      ["flat", "平地", "Flat", "091532_328421", "094116_777047"],
+      ["boxes", "方块地形", "Boxes", "091659_571259", "094246_423029"],
+      ["slope", "上坡", "Uphill", "091827_387248", "094412_884102"],
+      ["downslope", "下坡", "Downhill", "091956_471064", "094545_047320"],
+      ["stairs", "上楼梯", "Stairs", "092122_449867", "094715_466730"],
+      ["downstairs", "下楼梯", "Downstairs", "092248_855834", "094848_081858"],
+      ["gaps", "沟壑", "Gaps", "092416_788625", "095018_332153"],
+      ["stepping_stones", "踏石", "Stepping stones", "092541_608266", "095147_039876"],
+      ["random_stairs", "随机楼梯", "Random stairs", "092710_950253", "095316_928834"]
+    ].map(([id, name, english, blind, depth]) => ({
+      id, name, english, details: english + " · Level 5",
+      clips: [
+        { title: "Blind", file: "Blind/G1-Blind-Velocity-v0_" + id + "_level5_20261216_" + blind + ".mp4", poster: "blind-" + id },
+        { title: "Depth", file: "Depth/G1-Depth-Student-Velocity-v0_" + id + "_level5_20261216_" + depth + ".mp4", poster: "depth-" + id }
+      ]
+    }));
+
+    const courses = [
+      [0, "233606_051907"],
+      [3, "233805_940766"],
+      [5, "233954_453274"],
+      [8, "234121_408863"]
+    ].map(([level, timestamp]) => ({
+      id: "l" + level, name: "赛道 L" + level, details: "Blind Course · Level " + level,
+      clips: [{ title: "Blind", file: "Blind/Blind_course_L" + level + "_20261215_" + timestamp + ".mp4", poster: "course-l" + level }]
+    }));
+
+    const faultClips = [
+      ["comparison", "三策略对比"],
+      ["blind", "Blind"],
+      ["depth", "Depth"],
+      ["method", "Method (PRH)"]
+    ];
+    const faults = [
+      ["clean", "正常", "Clean", "正常深度输入"],
+      ["dropout", "像素丢失", "Dropout", "随机丢失 75% 的有效深度像素"],
+      ["occlusion", "局部遮挡", "Occlusion", "遮挡深度图中央 75% 的列"],
+      ["noise", "深度噪声", "Noise", "加入标准差为 0.36 m 的高斯噪声"],
+      ["freeze", "画面冻结", "Freeze", "深度图冻结在故障前的最后一帧"],
+      ["blackout", "深度置零", "Blackout", "整张深度图置零"]
+    ].map(([id, name, english, description]) => ({
+      id, name, english,
+      details: "L5 赛道 · 0.5 m/s · " + description + (id === "clean" ? "" : "（仿真 2.0–3.5 秒）"),
+      clips: faultClips.map(([variant, title]) => ({
+        title,
+        file: "all_faults_20261216/" + id + "/" + variant + ".mp4",
+        poster: "fault-" + id + "-" + variant,
+        wide: variant === "comparison"
+      }))
+    }));
+
+    const groups = {
+      terrain: { label: "选择地形", scenes: terrains, defaultId: "stairs" },
+      course: { label: "选择赛道等级", scenes: courses, defaultId: "l0" },
+      faults: { label: "选择感知条件", scenes: faults, defaultId: "clean" }
+    };
+
+    const selector = document.querySelector("#scenes");
+    const players = document.querySelector("#players");
+    const playPair = document.querySelector("#play-pair");
+    const notice = document.querySelector("#notice");
+    const cardTemplate = document.querySelector("#video-card");
+    let videos = [];
+    let renderedRoute = "";
+
+    document.querySelector("#clip-count").textContent =
+      Object.values(groups).flatMap(group => group.scenes)
+        .reduce((count, scene) => count + scene.clips.length, 0);
+
+    function refreshPlayButton() {
+      const bothPlaying = videos.length === 2 && videos.every(video => !video.paused && !video.ended);
+      playPair.textContent = bothPlaying ? "一起暂停" : "一起播放";
+      playPair.disabled = videos.some(video => video.error);
+    }
+
+    function createCard(clip, scene) {
+      const card = cardTemplate.content.cloneNode(true);
+      if (clip.wide) card.firstElementChild.classList.add("wide");
+      const title = card.querySelector("h3");
+      title.textContent = clip.title;
+      title.classList.toggle("depth", clip.title === "Depth");
+
+      const original = card.querySelector("a");
+      original.href = clip.file;
+      original.setAttribute("aria-label", "打开 " + scene.name + " " + clip.title + " 原视频");
+
+      const video = card.querySelector("video");
+      video.setAttribute("aria-label", scene.name + " · " + clip.title);
+      video.poster = "posters/" + clip.poster + ".webp";
+      const cover = card.querySelector(".cover");
+      cover.querySelector("img").src = video.poster;
+      cover.setAttribute("aria-label", "播放 " + scene.name + " " + clip.title);
+      const error = card.querySelector(".video-error");
+      cover.addEventListener("click", async () => {
+        error.hidden = true;
+        try {
+          await video.play();
+        } catch {
+          error.hidden = false;
+        }
+      });
+      video.addEventListener("playing", () => {
+        const coverWasFocused = document.activeElement === cover;
+        cover.hidden = true;
+        video.removeAttribute("tabindex");
+        if (coverWasFocused) video.focus({ preventScroll: true });
+      }, { once: true });
+      for (const event of ["play", "pause", "ended"]) {
+        video.addEventListener(event, refreshPlayButton);
+      }
+      video.addEventListener("error", () => {
+        error.hidden = false;
+        refreshPlayButton();
+      });
+      video.src = clip.file;
+      return { card, video };
+    }
+
+    function render() {
+      const [section, id] = location.hash.slice(1).split("/");
+      const groupId = Object.hasOwn(groups, section) ? section : "terrain";
+      const group = groups[groupId];
+      const scene = group.scenes.find(item => item.id === id)
+        ?? group.scenes.find(item => item.id === group.defaultId);
+      const route = groupId + "/" + scene.id;
+      if (route === renderedRoute) return;
+      renderedRoute = route;
+
+      const focusedScene = selector.contains(document.activeElement);
+      videos.forEach(video => video.pause());
+      notice.textContent = "";
+      document.querySelector("#selector-title").textContent = group.label;
+      document.querySelector("#scene-name").textContent = scene.name;
+      document.querySelector("#scene-details").textContent = scene.details;
+
+      for (const key of Object.keys(groups)) {
+        const link = document.querySelector("#" + key + "-link");
+        if (key === groupId) link.setAttribute("aria-current", "true");
+        else link.removeAttribute("aria-current");
+      }
+
+      selector.replaceChildren(...group.scenes.map(item => {
+        const link = document.createElement("a");
+        link.href = "#" + groupId + "/" + item.id;
+        link.textContent = item.name;
+        if (item.english) {
+          const label = document.createElement("small");
+          label.textContent = item.english;
+          link.append(label);
+        }
+        if (item === scene) link.setAttribute("aria-current", "true");
+        return link;
+      }));
+      if (focusedScene) selector.querySelector("[aria-current]").focus({ preventScroll: true });
+
+      const cards = scene.clips.map(clip => createCard(clip, scene));
+      videos = cards.map(entry => entry.video);
+      players.classList.toggle("single", videos.length === 1);
+      players.classList.toggle("faults", groupId === "faults");
+      players.replaceChildren(...cards.map(entry => entry.card));
+      playPair.hidden = videos.length !== 2;
+      refreshPlayButton();
+    }
+
+    playPair.addEventListener("click", async () => {
+      const pair = videos;
+      notice.textContent = "";
+      if (pair.every(video => !video.paused && !video.ended)) {
+        pair.forEach(video => video.pause());
+        return;
+      }
+
+      const time = pair.some(video => video.ended) ? 0 : pair[0].currentTime;
+      const results = await Promise.allSettled(pair.map(async video => {
+        if (Math.abs(video.currentTime - time) > 0.05) video.currentTime = time;
+        await video.play();
+      }));
+      if (videos === pair && results.some(result => result.status === "rejected")) {
+        pair.forEach(video => video.pause());
+        notice.textContent = "未能同时播放，请用各自的播放器重试。";
+      }
+    });
+
+    window.addEventListener("hashchange", render);
+    render();
+  </script>
+</body>
+</html>
